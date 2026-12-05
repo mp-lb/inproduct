@@ -1,0 +1,4 @@
+slug: inproduct
+type: github
+remote: mp-lb/inproduct
+setupCommand: zap task worktree-setup
