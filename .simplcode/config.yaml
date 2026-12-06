@@ -1,4 +1,6 @@
 slug: inproduct
 type: github
 remote: mp-lb/inproduct
+emoji: 👑
+description: Put admin tools in your product.
 setupCommand: zap task worktree-setup
