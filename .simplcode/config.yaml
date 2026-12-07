@@ -3,4 +3,8 @@ type: github
 remote: mp-lb/inproduct
 emoji: 👑
 description: Put admin tools in your product.
+tags:
+- mp-lb
+- fssstack
+- arcnet
 setupCommand: zap task worktree-setup
