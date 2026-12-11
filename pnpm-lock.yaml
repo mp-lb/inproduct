@@ -15,8 +15,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1(@typescript-eslint/parser@8.59.3(eslint@9.39.4(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.4(jiti@2.7.0))(prettier@3.8.3)(typescript@5.9.3)
       '@mp-lb/fssstack-testing':
-        specifier: 0.1.0
-        version: 0.1.0(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
+        specifier: 0.1.3
+        version: 0.1.3(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
       '@mp-lb/monolith-mapper':
         specifier: 0.1.2
         version: 0.1.2
@@ -149,8 +149,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1(@typescript-eslint/parser@8.59.3(eslint@9.39.4(jiti@2.7.0))(typescript@5.9.3))(eslint@9.39.4(jiti@2.7.0))(prettier@3.9.7)(typescript@5.9.3)
       '@mp-lb/fssstack-testing':
-        specifier: 0.1.0
-        version: 0.1.0(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
+        specifier: 0.1.3
+        version: 0.1.3(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
       '@testing-library/jest-dom':
         specifier: ^7.0.1
         version: 7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
@@ -387,12 +387,6 @@ importers:
         version: 4.4.3
 
 packages:
-
-  '@mp-lb/arcnet@0.7.26':
-    resolution: {integrity: sha512-HVu2xTXOAbo2tD1QjSKnzbLizzExaKGEwOEfY5z2lJ1cxLdvPKm8U5eWWl1VtCFpoKNdJ3EHozYjs7K4YWpeYw==}
-    engines: {node: '>=22'}
-    hasBin: true
-
 
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
@@ -1335,8 +1329,8 @@ packages:
   '@mongodb-js/saslprep@1.6.1':
     resolution: {integrity: sha512-D4CQtk9IwjCLAvCf1xvHEod3960q8XMUzfmdRU9qjUNlHnesGuTOvJcOTaPm9koZ1caUKA2aTbszZiAkcmSgmg==}
 
-  '@mp-lb/arcnet@0.7.11':
-    resolution: {integrity: sha512-SImB5wHU2WU0SWZL8OrAUvYiBB5Pt6nxK/bas2wO9Mt/kMWG5xlbtYPysQz1G51cGAeU7vs1N7ohVIObvk9xUg==}
+  '@mp-lb/arcnet@0.7.26':
+    resolution: {integrity: sha512-HVu2xTXOAbo2tD1QjSKnzbLizzExaKGEwOEfY5z2lJ1cxLdvPKm8U5eWWl1VtCFpoKNdJ3EHozYjs7K4YWpeYw==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1361,8 +1355,8 @@ packages:
     peerDependencies:
       zod: ^4
 
-  '@mp-lb/fssstack-testing@0.1.0':
-    resolution: {integrity: sha512-SvmMOjv+xvoYCYoXL3bXyZ2YB3H8s3z7Do1iyQpYq45pisZ9ZNEYRT9X4S2Brsnwsz2wIMYWsgeyD2GmGFMQoQ==}
+  '@mp-lb/fssstack-testing@0.1.3':
+    resolution: {integrity: sha512-LS6sFsqK6hlSTGdkYysxbD25pNbFmd9gJJHQ/jr5GsD0qq8FyBIpTmCOcDOCwVsY06T8VeMNy+J/G8bZRV15Gg==}
     peerDependencies:
       '@playwright/test': '>=1.48'
       '@testing-library/jest-dom': '>=6'
@@ -1383,15 +1377,6 @@ packages:
 
   '@mp-lb/monolith-mapper@0.1.2':
     resolution: {integrity: sha512-AyjdojmS6Iqt+9ao2L4M+r8/2m4N75FTvB7fWFTIN5zwe/Iqe7q1n1wnjkvBrxBLiMubWkPEDQvZG0yBAaKWaQ==}
-    hasBin: true
-
-  '@mp-lb/zapper-sdk@0.20.1':
-    resolution: {integrity: sha512-kwgdR5hVigsib5dz7cjWhHXhkY+NWJbqGV/ik25PJWwHcVGNFsJ0VszQtM8Uwlbj7vt4VJaGvdnhXoON9XqmvQ==}
-    engines: {node: '>=18.0.0'}
-
-  '@mp-lb/zapper@0.21.8':
-    resolution: {integrity: sha512-ycAlZIaP0buaY/FtsO7m0NFlfUmYAT3W6N5efxkVXPqgdTgPUgfsMQ4kH8KNQiIXOqSBLV99ymbeHJtxg6AkAA==}
-    engines: {node: '>=18.0.0'}
     hasBin: true
 
   '@nodelib/fs.scandir@2.1.5':
@@ -1745,6 +1730,9 @@ packages:
   '@smithy/core@3.37.0':
     resolution: {integrity: sha512-97imTcCyiPd8k0e9+ts/Sp0W65Dn9Ti357J7M09Ov4tI8Q1JDJVFSoAJtjEVKqfHEr3Pdo2jfolqKCaaiszH0g==}
     engines: {node: '>=18.0.0'}
+    deprecated: |-
+      Deprecated due to a bug in custom logger data redaction. Upgrade to the latest version. If you used a custom logger with this
+        version, review your logs and rotate any credentials or other secrets. See https://github.com/aws/aws-sdk-js-v3/issues/8393.
 
   '@smithy/credential-provider-imds@4.5.2':
     resolution: {integrity: sha512-A9uSdn72ozbRUSit0eib0TW7nXuNPlaeM0zcGkJ+nE6tFcSDbnmtwoxbTCFBukVQcszDAyvsd7+rTduPTXpygg==}
@@ -2833,14 +2821,6 @@ packages:
   dot-prop@6.0.1:
     resolution: {integrity: sha512-tE7ztYzXHIeyvc7N+hR3oi7FIbf/NIjVP9hmAt3yMXzrQ072/fpjGLx2GxNxGxUl5V73MEqYzioOMoVhGMJ5cA==}
     engines: {node: '>=10'}
-
-  dotenv-expand@12.0.3:
-    resolution: {integrity: sha512-uc47g4b+4k/M/SeaW1y4OApx+mtLWl92l5LMPP0GNXctZqELk+YGgOPIIC5elYmUH4OuoK3JLhuRUYegeySiFA==}
-    engines: {node: '>=12'}
-
-  dotenv@16.6.1:
-    resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
-    engines: {node: '>=12'}
 
   dotenv@17.4.2:
     resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
@@ -4349,10 +4329,6 @@ packages:
   ms@2.1.3:
     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
 
-  mustache@4.2.0:
-    resolution: {integrity: sha512-71ippSywq5Yb7/tVYyGbkBggbU8H3u5Rz56fH60jGFgr8uHwxs+aSKeqmluIVzM0m0kB7xQjKS6qPfd0b2ZoqQ==}
-    hasBin: true
-
   nan@2.30.0:
     resolution: {integrity: sha512-P5mokDkSvCGBz6mZDD/2l+w9QoICRXdCyZ9ONGmTePr40oihJg3Kpn0YU3twKd6PJnwSlLBWNQeOT6yWEV2c4A==}
 
@@ -5710,14 +5686,17 @@ packages:
   yuku-analyzer@0.17.0:
     resolution: {integrity: sha512-MJWtt5HvXVR51mGOR2uMXQ45t1X1oMkmx4vaP/Li1HNC69OFG/qYmxf++aVazkXH5pdxTYTHYRUPl67b7NYxjA==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-ast@0.17.0:
     resolution: {integrity: sha512-htIzp3bLNdBtOSh8L8pJ7nkTft2kw/C3ghTToSg3FKtzi0YGkvAdEUUza9c744tnbeXtKUMEupFOYHuVNXn1yQ==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   yuku-core@0.17.0:
     resolution: {integrity: sha512-4BgHT4euQ62wr/9h5UWoMzt4QTrmT3WUo96aRiY2R6RRCyKjCveU23MNwNJISzYvNnbFGZ7O2E1SU5zgWqzS+Q==}
     engines: {node: '>=14.18.0'}
+    deprecated: 'Yuku is now one package with one core. Use "yuku" instead: https://yuku.fyi/javascript/. Existing installs keep working but get no more fixes.'
 
   zbsearch@4.0.1:
     resolution: {integrity: sha512-lmnEEnb93QQcNv7qARDr7jBVPxYdZbZ9XdZ0dbZ0qaOvGne4jJMW4fjwPfVaUKQXv3FNWvGbDwRDgyaSb1pc8w==}
@@ -5750,14 +5729,6 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
-
-  '@mp-lb/arcnet@0.7.26':
-    dependencies:
-      '@mp-lb/forum-secrets': 0.2.1
-      commander: 14.0.3
-      yaml: 2.8.1
-      zod: 4.4.1
-
 
   '@adobe/css-tools@4.5.0': {}
 
@@ -6657,10 +6628,9 @@ snapshots:
     dependencies:
       sparse-bitfield: 3.0.3
 
-  '@mp-lb/arcnet@0.7.11':
+  '@mp-lb/arcnet@0.7.26':
     dependencies:
       '@mp-lb/forum-secrets': 0.2.1
-      '@mp-lb/zapper': 0.21.8
       commander: 14.0.3
       yaml: 2.8.1
       zod: 4.4.1
@@ -6725,7 +6695,7 @@ snapshots:
     transitivePeerDependencies:
       - typescript
 
-  '@mp-lb/fssstack-testing@0.1.0(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))':
+  '@mp-lb/fssstack-testing@0.1.3(@playwright/test@1.64.0)(@testing-library/jest-dom@7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1)))(mongodb@7.2.0(socks@2.8.10))(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))':
     optionalDependencies:
       '@playwright/test': 1.64.0
       '@testing-library/jest-dom': 7.0.1(@testing-library/dom@10.4.2)(vitest@4.0.16(@types/node@20.19.39)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.33.0)(tsx@4.20.6)(yaml@2.9.1))
@@ -6737,22 +6707,6 @@ snapshots:
       commander: 14.0.3
       fast-glob: 3.3.3
       typescript: 5.9.3
-      yaml: 2.9.1
-      zod: 4.4.3
-
-  '@mp-lb/zapper-sdk@0.20.1':
-    dependencies:
-      dotenv: 17.4.2
-      dotenv-expand: 12.0.3
-      enquirer: 2.4.1
-      mustache: 4.2.0
-      yaml: 2.9.1
-      zod: 4.4.3
-
-  '@mp-lb/zapper@0.21.8':
-    dependencies:
-      '@mp-lb/zapper-sdk': 0.20.1
-      commander: 14.0.3
       yaml: 2.9.1
       zod: 4.4.3
 
@@ -8019,12 +7973,6 @@ snapshots:
   dot-prop@6.0.1:
     dependencies:
       is-obj: 2.0.0
-
-  dotenv-expand@12.0.3:
-    dependencies:
-      dotenv: 16.6.1
-
-  dotenv@16.6.1: {}
 
   dotenv@17.4.2: {}
 
@@ -9918,8 +9866,6 @@ snapshots:
   ms@2.0.0: {}
 
   ms@2.1.3: {}
-
-  mustache@4.2.0: {}
 
   nan@2.30.0: {}
 
