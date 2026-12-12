@@ -1,6 +1,7 @@
-import { llms, loader } from "fumadocs-core/source";
+import { createDocsSource } from "@mp-lb/fumadocs-preset";
+import { llms } from "fumadocs-core/source";
 import { defineDocs } from "fumadocs-mdx/macro";
-import { docsRoute } from "./shared";
+import { docsContentRoute, docsRoute } from "./shared";
 
 export const docs = defineDocs({
   dir: "../../docs/public",
@@ -13,13 +14,9 @@ export const docs = defineDocs({
   },
 });
 
-export const source = loader({
-  source: docs.toFumadocsSource(),
-  baseUrl: docsRoute,
-});
+export const { source, getPageMarkdownUrl, getLLMText } = createDocsSource(
+  docs.toFumadocsSource(),
+  { docsRoute, docsContentRoute },
+);
 
-export const docsLlms = llms(source, {
-  renderPage: async (page) => `# ${page.data.title} (${page.url})
-
-${await page.data.getText("processed")}`,
-});
+export const docsLlms = llms(source, { renderPage: getLLMText });

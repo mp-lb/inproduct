@@ -66,9 +66,9 @@ A separate TypeDoc reference would duplicate a trivially navigable API. `docs:ge
 site/agent bundle and `docs:check` validates fresh output; a committed-reference drift check
 becomes applicable when a generated Tier 1 reference is introduced.
 
-The standards mention `@mp-lb/docs-site`, but npm returned 404 for that preset at setup time.
-The setup recipe explicitly treats house-theme augmentation as a separate flow; this site
-retains the official Fumadocs theme.
+The house theme, components and source helpers come from `@mp-lb/fumadocs-preset`, like every
+MAP Lab docs site: `app/app.css` imports its stylesheet, and `app/lib` and `app/components/mdx.tsx`
+use its helpers.
 
 ## Hosting boundary
 

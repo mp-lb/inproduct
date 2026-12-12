@@ -8,11 +8,11 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
-import { docs, source } from "@/lib/source";
+import { docs, getPageMarkdownUrl, source } from "@/lib/source";
 import { baseOptions } from "@/lib/layout";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { useMDXComponents } from "@/components/mdx";
-import { getPageMarkdownUrl, gitConfig } from "@/lib/shared";
+import { gitConfig } from "@/lib/shared";
 
 export async function loader({ params }: Route.LoaderArgs) {
   const slugs = params["*"].split("/").filter((v) => v.length > 0);
