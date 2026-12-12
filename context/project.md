@@ -6,7 +6,6 @@ Read MANIFESTO.md for the product philosophy.
 
 ## Packages
 
-- apps/landing-page: `@mp-lb/inproduct-landing-page`, public React/Vite marketing site.
 - apps/myshop-frontend: `@mp-lb/inproduct-myshop-frontend`, local-only React/Vite library demo.
 - apps/myshop-backend: `@mp-lb/inproduct-myshop-backend`, local-only Node HTTP demo using the storage library handler and disk adapter, plus a data-jobs tRPC router.
 - packages/storage: `@mp-lb/inproduct-storage`, object/file storage, memory and disk adapters, HTTP transport and headless React hooks.
@@ -28,6 +27,6 @@ MyShop (`apps/myshop-frontend` and `apps/myshop-backend`) is private and local-o
 
 Published guides live in `docs/public/` and internal notes in `docs/internals/`; this project has no Forum sync. After public API or CLI changes, run `docs:gen` and commit generated references and agent bundles. New public packages need consumer guides linked through `meta.json` and the docs introduction; update `apps/docs/scripts/checkDocs.ts` and run `pnpm docs:check`.
 
-Respect publication holds and verify the deployed revision and public documentation before production sign-off. Frontends are `apps/myshop-frontend` and `apps/landing-page`; installed shadcn components for the latter are in `apps/landing-page/src/components/ui`.
+Respect publication holds and verify the deployed revision and public documentation before production sign-off. The frontend is `apps/myshop-frontend`. InProduct's page on mp-lb.dev is its landing page; the public docs site is `apps/docs`.
 
 For meaningful changes run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`; keep tRPC procedure integration tests alongside the router. The docs Playwright suite runs with `pnpm docs:test` and requires explicit user permission for browser testing. Its configuration manages the local server and port; `TEST_DOCS_URL` selects a deployed target and `PLAYWRIGHT_CHANNEL` selects the browser. Use Chrome for manual testing only when explicitly requested.

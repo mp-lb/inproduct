@@ -5,11 +5,6 @@ repository: mp-lb/inproduct
 vercel:
   dnsZone: mp-lb.dev
   sites:
-    landing-page:
-      domain: inproduct.mp-lb.dev
-      mode: new
-      projectName: arcnet.inproduct.landing-page
-      root: apps/landing-page
     docs:
       domain: docs.inproduct.mp-lb.dev
       mode: existing

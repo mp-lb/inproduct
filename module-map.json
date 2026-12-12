@@ -18,10 +18,6 @@
       "dependencies": []
     },
     {
-      "name": "@mp-lb/inproduct-landing-page",
-      "dependencies": []
-    },
-    {
       "name": "@mp-lb/inproduct-myshop-backend",
       "dependencies": [
         "@mp-lb/inproduct-data-jobs",

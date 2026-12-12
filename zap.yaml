@@ -2,7 +2,7 @@ project: inproduct
 env-files:
   - .env.local
   - .env
-homepage: http://localhost:${LANDING_PAGE_PORT}
+homepage: http://localhost:${DOCS_PORT}/docs
 links:
   - name: MyShop
     url: http://127.0.0.1:${MYSHOP_FRONTEND_PORT}
@@ -10,7 +10,6 @@ ports:
   - MONGO_PORT
   - FILE_MONGO_PORT
   - MYSHOP_BACKEND_PORT
-  - LANDING_PAGE_PORT
   - DOCS_PORT
   - MYSHOP_FRONTEND_PORT
 docker:
@@ -32,9 +31,6 @@ native:
     env: "*"
   myshop-frontend:
     cmd: pnpm --filter @mp-lb/inproduct-myshop-frontend dev --host 127.0.0.1 --port ${MYSHOP_FRONTEND_PORT}
-    env: "*"
-  landing-page:
-    cmd: pnpm --filter @mp-lb/inproduct-landing-page dev --host 0.0.0.0 --port ${LANDING_PAGE_PORT}
     env: "*"
   myshop-backend:
     cmd: pnpm --filter @mp-lb/inproduct-myshop-backend dev

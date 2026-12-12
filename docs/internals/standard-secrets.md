@@ -16,4 +16,4 @@ Edit that file in Forum, then sync and commit. Add consumer mappings only for va
 
 A file's UI token decrypts its ciphertext; it does not authorize a live Forum read. Snapshot-based CI needs no Forum session. Live loading is supported separately by ArcNet with an authenticated `fm` CLI. See the [ArcNet secrets guide](https://github.com/mp-lb/tools/tree/main/packages/arcnet#layered-secrets).
 
-ArcNet deploys the landing page and docs site and supplies npm publishing credentials. MyShop remains local-only.
+ArcNet deploys the docs site and supplies npm publishing credentials. MyShop remains local-only.

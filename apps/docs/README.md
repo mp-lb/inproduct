@@ -77,8 +77,6 @@ This repository does not configure docs deployment. Build the static docs with
 `apps/docs/vercel.json` retains static routing/build settings for any future
 hosting setup; it does not deploy the site.
 
-The landing’s optional Docs link uses `VITE_DOCS_URL`. Hosting and DNS must be
-verified separately before treating any configured URL as live.
 MyShop is private and local-only and must never be included in a public deployment.
 
 ## Navigation regression checks

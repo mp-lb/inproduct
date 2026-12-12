@@ -26,4 +26,3 @@ for logs. Stop with `zap down myshop-frontend myshop-backend`.
 
 Both MyShop packages are private, excluded from publication and ordinary builds,
 and have no production start scripts. Never deploy, tunnel or expose them publicly.
-The separate `apps/landing-page` is the public marketing site.

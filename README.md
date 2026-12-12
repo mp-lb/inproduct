@@ -37,7 +37,7 @@ zap o
 Run a single package or app directly with pnpm filters when you need to work outside the full service set:
 
 ```bash
-pnpm --filter @mp-lb/inproduct-landing-page dev
+pnpm --filter @mp-lb/inproduct-docs dev
 ```
 
 ## Validate
@@ -80,7 +80,7 @@ the private, local-only shop. Use `zap status` for their allocated loopback URLs
 See [the MyShop guide](docs/public/myshop.mdx) for seed data, reset behavior and the
 local-only boundary. Public documentation is opt-in under `docs/public/`.
 
-`apps/landing-page` is the marketing site. `apps/myshop-frontend` and
+InProduct's page on mp-lb.dev is its landing page, and `apps/docs` is the docs site. `apps/myshop-frontend` and
 `apps/myshop-backend` form the private local demo. The backend imports the public
 storage library, mounts its HTTP handler, and persists files with its disk adapter. Releases run through `.github/workflows/release.yaml`.
 The release workflow loads the standard and project encrypted snapshots from `.arcnet/`,
