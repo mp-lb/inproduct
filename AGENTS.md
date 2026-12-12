@@ -35,7 +35,7 @@ In general, follow the boy scout principle. But if you come across tech debt tha
 
 A collection of tools to put in your product.
 
-Read MANIFESTO.md for the product philosophy. Setup values live in fssstack.yaml.
+Read MANIFESTO.md for the product philosophy.
 
 ## Packages
 
