@@ -20,7 +20,7 @@ variables:
   store: mp-lb/mp-lb
   paths:
     - /admin/standard-variables.json
-    - /projects/inproduct/variables.json
+    - /repos/inproduct/variables.json
 secrets:
   sources:
     - key: ARCNET_STANDARD_SECRETS_KEY
@@ -28,7 +28,7 @@ secrets:
       path: /admin/standard-secrets.json.enc
     - key: INPRODUCT_SECRETS_KEY
       store: mp-lb/mp-lb
-      path: /projects/inproduct/secrets.json.enc
+      path: /repos/inproduct/secrets.json.enc
   consumers:
     deploy:
       VERCEL_TOKEN: VERCEL_API_TOKEN
