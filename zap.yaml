@@ -146,6 +146,7 @@ tasks:
         fi
   check:
     cmds:
+      - pnpm -r --include-workspace-root --if-present run docs:gen
       - zap task lint -- {{REST}}
       - pnpm typecheck
   typecheck:
