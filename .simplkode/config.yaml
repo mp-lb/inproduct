@@ -6,6 +6,7 @@ emoji: 👑
 description: Put admin tools in your product.
 tags:
   - mp-lb
+  - experiment
   - fssstack
   - arcnet
 setupCommand: zap task worktree-setup
