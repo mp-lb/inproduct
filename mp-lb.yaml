@@ -1,0 +1,12 @@
+# MAP Lab repo manifest. Edit this file; .simplkode/config.yaml is derived from it.
+slug: inproduct
+name: InProduct
+type: github
+remote: mp-lb/inproduct
+emoji: 👑
+description: Put admin tools in your product.
+tags:
+  - mp-lb
+  - fssstack
+  - arcnet
+setupCommand: zap task worktree-setup
