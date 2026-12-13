@@ -15,7 +15,6 @@ variables:
   store: mp-lb/mp-lb
   paths:
     - /admin/standard-variables.json
-    - /repos/inproduct/variables.json
 secrets:
   sources:
     - key: ARCNET_STANDARD_SECRETS_KEY
