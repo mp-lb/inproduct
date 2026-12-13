@@ -1,6 +1,7 @@
 {
   "name": "@mp-lb/inproduct",
   "version": "0.0.4",
+  "license": "MIT",
   "private": false,
   "type": "module",
   "main": "./dist/index.js",

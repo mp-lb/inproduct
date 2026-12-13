@@ -51,6 +51,7 @@
     "node": ">=22.13"
   },
   "description": "MongoDB data jobs with a shared runner, CLI and admin panel for InProduct applications.",
+  "license": "MIT",
   "peerDependencies": {
     "mongodb": "^7.2.0"
   },
