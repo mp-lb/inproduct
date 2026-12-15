@@ -7,6 +7,9 @@ vercel:
   sites:
     docs:
       domain: docs.inproduct.mp-lb.dev
+      aliases:
+        - domain: docs.inproduct.mplb.dev
+          dnsZone: mplb.dev
       mode: existing
       projectName: arcnet.inproduct.docs
       root: apps/docs
