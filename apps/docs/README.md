@@ -10,7 +10,6 @@ From the repository root:
 
 ```sh
 zap task setup
-zap task context-build
 zap up docs
 zap logs docs --no-follow
 ```
@@ -45,9 +44,7 @@ the docs CI workflow runs this check.
   the lockfile is committed. `serve@14.2.6` supplies the recipe's static start command.
 - Public content comes only from `docs/public/`; HTML, Orama local search and raw Markdown
   are prerendered into `apps/docs/build/client`.
-- Conditional documentation guidance comes from the shared FSSstack
-  local `context/documentation.md` block, included by this repository's
-  `context/index.md` compiler entry.
+- For documentation guidance, check the FSS Stack documentation standards in Forum.
 
 ## Version-dependent exceptions
 
