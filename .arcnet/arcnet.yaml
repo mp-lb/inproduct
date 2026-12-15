@@ -3,13 +3,13 @@ project: inproduct
 environment: mp-lb
 repository: mp-lb/inproduct
 vercel:
-  dnsZone: mp-lb.dev
+  dnsZone: mplb.dev
   sites:
     docs:
-      domain: docs.inproduct.mp-lb.dev
+      domain: docs.inproduct.mplb.dev
       aliases:
-        - domain: docs.inproduct.mplb.dev
-          dnsZone: mplb.dev
+        - domain: docs.inproduct.mp-lb.dev
+          dnsZone: mp-lb.dev
       mode: existing
       projectName: arcnet.inproduct.docs
       root: apps/docs
