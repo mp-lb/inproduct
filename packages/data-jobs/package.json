@@ -25,6 +25,10 @@
     "./panel": {
       "types": "./dist/panel.d.ts",
       "import": "./dist/panel.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "import": "./dist/admin.js"
     }
   },
   "files": [
@@ -53,7 +57,7 @@
   "description": "MongoDB data jobs with a shared runner, CLI and admin panel for InProduct applications.",
   "license": "MIT",
   "peerDependencies": {
-    "mongodb": "^7.2.0"
+    "mongodb": "^6.20.0 || ^7.2.0"
   },
   "peerDependenciesMeta": {
     "mongodb": {

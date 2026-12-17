@@ -167,3 +167,27 @@ Version 1 does not include resumable checkpoints, scheduling, queues, distribute
 workers, rollback, a persistent audit log, jobs that run automatically on startup,
 or built-in jobs other than Remove fields. Test your jobs against disposable
 databases, never by running destructive jobs on production data.
+
+## Admin jobs with JSON inputs
+
+The server entry point `@mp-lb/inproduct-data-jobs/admin` exports `adminJob`, `adaptDataJob`, `adminRequest` and `createAdminJobs`. Supply a MongoDB database and register jobs once per application. Wrap existing jobs with `adaptDataJob(job)` to reuse inspection and verification.
+
+```ts
+const jobs = createAdminJobs(db, [
+  adminJob({
+    id: 'repair-sizes',
+    title: 'Repair sizes',
+    description: 'Recalculate file sizes for one store.',
+    input: z.strictObject({ storeId: z.string().min(1) }),
+    analyze: ({ storeId }) => countIncorrectSizes(storeId),
+    dryRun: ({ storeId }) => previewRepairs(storeId),
+    run: ({ storeId }) => repairSizes(storeId),
+  }),
+]);
+```
+
+Only run is required among the callbacks. Use a strict empty object for no inputs. Analysis and dry run are read-only with respect to application data. Optional verify returns a passed flag and summary. Expose list() and execute(authenticatedActorId, request) through admin-only procedures using adminRequest. Connect the [shad picker](https://shad.mplb.dev/docs/components/data-jobs) to those procedures.
+
+Prepare issues a five-minute single-use ticket bound to the operator, job, JSON and analysis. Confirmation rechecks analysis. Counts alone cannot detect substitutions. Guard individual writes against changes and return a stable plan digest from analysis for reviewed changes. Destructive jobs require acceptDataLoss.
+
+History counts live attempts and returns the latest 50 live and dry runs. MongoDB stores operator IDs, timestamps and status without payloads. A unique index allows one active run per job. After a process crash, reconcile outstanding writes before manually marking an interrupted running entry failed in inproductDataJobRuns. Never retry an ambiguous write automatically.
