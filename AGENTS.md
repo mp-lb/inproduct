@@ -34,5 +34,3 @@ For meaningful changes run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm
 ## Desktop releases
 
 Desktop release support is available even when this repo has no Electron app. The managed desktop workflow is installed during setup and skips when no app exists; do not add signing consumers to ordinary validation merely for readiness. When an Electron app is added, the existing workflow discovers the app at runtime and, on each push to `main`, releases it when its installer inputs changed, versioned from the run number. Desktop releases do not require hosted services.
-
-Edit `AGENTS.md` and run `cp AGENTS.md CLAUDE.md`. Commit both files together.
