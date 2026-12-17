@@ -1,0 +1,179 @@
+import { randomUUID } from "node:crypto";
+import { MongoClient } from "mongodb";
+import { Pool } from "pg";
+import { it, expect, vi } from "vitest";
+import {
+  createFiles,
+  fileMaintenance,
+  type FileStore,
+  type FileObjects,
+} from ".";
+import { mongoFiles } from "./mongo";
+import { postgresFiles } from "./postgres";
+import { fileJobs } from "./jobs";
+
+async function exercise<S>(
+  store: FileStore<S>,
+  rollback: (fn: (s: S) => Promise<void>) => Promise<void>,
+) {
+  let clock = Date.now();
+  const now = () => clock;
+  const tenant = randomUUID();
+
+  const input = {
+    name: "photo.png",
+    sizeBytes: 10,
+    checksum: "f".repeat(64),
+    contentType: "image/png",
+    operationId: randomUUID(),
+  };
+
+  const erase = vi
+    .fn()
+    .mockRejectedValueOnce(Error("timeout"))
+    .mockResolvedValue(undefined);
+
+  const objects: FileObjects = {
+    capabilities: { versioned: true, checksum: true, conditionalCreate: true },
+    signUpload: async () => ({ url: "put", headers: {} }),
+    download: async () => ({ url: "get" }),
+    inspect: async () => ({ ...input, version: "pin" }),
+    erase,
+  };
+
+  const options = {
+    store,
+    tenant,
+    actor: "a",
+    purpose: "post",
+    quotaBytes: 20,
+    objects,
+    now,
+    authorize: async () => true,
+    validator: { validate: async () => true },
+  };
+
+  const files = createFiles(options);
+
+  const admin = fileMaintenance(store, tenant, objects, {
+    allowDelete: true,
+    now,
+  });
+
+  expect(
+    fileJobs(fileMaintenance(store, tenant, objects)).cleanup,
+  ).toBeUndefined();
+
+  const { id } = await files.begin(input);
+  expect((await files.begin(input)).id).toBe(id);
+  await expect(
+    createFiles({ ...options, actor: "b" }).finish(id),
+  ).rejects.toThrow();
+
+  await expect(
+    createFiles({
+      ...options,
+      validator: { validate: async () => false },
+    }).finish(id),
+  ).rejects.toThrow();
+
+  await files.finish(id);
+  await files.finish(id);
+  const field = { type: "post", id: "one", field: "images" };
+  await rollback((s) => files.sync(field, [id], s));
+  expect((await admin.report()).files[0]?.references).toBe(0);
+  await files.sync(field, [id, id]);
+  await files.sync(field, [id]);
+  await expect(files.sync(field, [randomUUID()])).rejects.toThrow();
+  await files.sync({ ...field, id: "two" }, [id]);
+  await files.sync(field, []);
+  expect((await admin.report()).files[0]?.references).toBe(1);
+  await expect(
+    createFiles({ ...options, tenant: "other" }).url(id),
+  ).rejects.toThrow();
+
+  await expect(
+    createFiles({ ...options, authorize: async () => false }).url(id),
+  ).rejects.toThrow();
+
+  const abandoned = await files.begin({ ...input, operationId: randomUUID() });
+  await files.finish(abandoned.id);
+  await expect(
+    files.begin({ ...input, operationId: randomUUID() }),
+  ).rejects.toThrow(/quota/);
+
+  clock += 3 * 86400000;
+  expect((await admin.report("", 10, true)).files.map((f) => f.id)).toEqual([
+    abandoned.id,
+  ]);
+
+  expect(await files.url(id)).toBe("get");
+  expect(
+    (await admin.cleanup!([id, abandoned.id])).map((x) => x.status),
+  ).toEqual(["skipped", "retry"]);
+
+  expect(await store.usage(tenant)).toBe(20);
+  clock += 61000;
+  await Promise.all([
+    admin.cleanup!([abandoned.id]),
+    admin.cleanup!([abandoned.id]),
+  ]);
+
+  expect(erase).toHaveBeenCalledTimes(2);
+  expect(erase).toHaveBeenCalledWith("files/" + abandoned.id, "pin");
+  expect(await store.usage(tenant)).toBe(10);
+  await files.keep(id);
+  await files.sync({ ...field, id: "two" }, []);
+  clock += 3 * 86400000;
+  expect((await admin.report("", 10, true)).files).toEqual([]);
+  await files.remove(id);
+  clock += 2 * 86400000;
+  await admin.cleanup!([id]);
+  expect(await store.usage(tenant)).toBe(0);
+}
+
+const mongo = process.env.INPRODUCT_MANAGED_TEST_MONGO;
+it.skipIf(!mongo)("MongoDB managed file lifecycle", async () => {
+  const client = new MongoClient(mongo!);
+  const db = client.db("managed_test_" + randomUUID().replaceAll("-", ""));
+
+  try {
+    const store = mongoFiles(db, "uploads");
+    await store.initialize();
+    await exercise(store, (fn) =>
+      client.withSession(async (s) => {
+        s.startTransaction();
+        await fn(s);
+        await s.abortTransaction();
+      }),
+    );
+  } finally {
+    await db.dropDatabase();
+    await client.close();
+  }
+});
+
+const pg = process.env.INPRODUCT_MANAGED_TEST_PG;
+it.skipIf(!pg)("PostgreSQL managed file lifecycle", async () => {
+  const pool = new Pool({ connectionString: pg });
+  const name = "managed_" + randomUUID().replaceAll("-", "");
+
+  try {
+    const store = postgresFiles(pool, name);
+    await store.initialize();
+    await exercise(store, async (fn) => {
+      const c = await pool.connect();
+
+      try {
+        await c.query("BEGIN");
+        await fn(c);
+        await c.query("ROLLBACK");
+      } finally {
+        c.release();
+      }
+    });
+  } finally {
+    await pool.query("DROP TABLE IF EXISTS " + name + ", " + name + "_usage");
+    await pool.end();
+  }
+});

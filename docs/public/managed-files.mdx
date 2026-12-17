@@ -1,0 +1,63 @@
+---
+title: Managed files v2
+description: Stage private uploads, attach them when a form saves and review expired uploads.
+---
+
+Use `@mp-lb/inproduct-storage/managed` for a new form. Keep existing [file library](/docs/file-library) records on their original API. Choose a dedicated database collection or table and a private object prefix. Never point cleanup at legacy data.
+
+## Set up the server
+
+Install the storage package, the AWS S3 client and request presigner, and your database driver. Provision indexes before serving requests. MongoDB needs transactions on a replica set. For PostgreSQL use `postgresFiles(pool, "form_files")` from `/managed/postgres` and pass a transaction client for owner changes.
+
+```ts
+import { createFiles, fileMaintenance } from "@mp-lb/inproduct-storage/managed"
+import { mongoFiles } from "@mp-lb/inproduct-storage/managed/mongo"
+import { createS3FileDriver } from "@mp-lb/inproduct-storage/s3"
+import { createFileByteValidator } from "@mp-lb/inproduct-storage/file-library/server"
+
+const store = mongoFiles(db, "formFiles")
+await store.initialize()
+const storage = createS3FileDriver({ ...connection, prefix: "forms/" })
+const files = createFiles({
+  store, objects: storage.driver, tenant, actor, purpose: "post",
+  quotaBytes: 100 * 1024 * 1024,
+  validator: createFileByteValidator(storage.readVersion),
+  authorize: checkPostPermissions,
+})
+```
+
+Derive tenant, actor and purpose from trusted request context. Check upload limits, allowed types, ownership and field permissions in the policy. Authorize both adding and removing references. The application must independently authorize saving the owner, including empty lists. Validation checks file contents. Supply additional scanning if required. Keep the bucket private, require conditional writes, and configure browser CORS for PUT with content-type, if-none-match and x-amz-checksum-sha256. Close the shared storage client at shutdown.
+
+## Upload and save
+
+Expose authenticated wrappers for begin, finish and url. Pass only their public inputs. Use the same helper for browser Files and server imports. The helper buffers up to 50 MiB for hashing.
+
+```ts
+import { uploadFile } from "@mp-lb/inproduct-storage/managed/client"
+const { id } = await uploadFile(api, file)
+```
+
+An operation ID retries the same pending reservation for five minutes. Finalization checks the uploaded bytes and gives the form two days to save. Keep the returned ID in form state. For a file library import call `files.keep(id)` to retain the file independently. Use `files.remove(id)` to release that retention.
+
+```ts
+await session.withTransaction(async () => {
+  await savePost(post, session)
+  await files.sync({ type: "post", id: post.id, field: "images" }, post.images, session)
+})
+```
+
+Let errors abort the entire transaction. Pass the complete list for one field. Keep ordering on the owner. Sync an empty list on owner deletion. Shared files survive until the final retaining field releases them. Navigation links alone should stay outside this list. A detached file has a one-day grace period. Use `await files.url(id)` for a one-minute private download.
+
+## Operate
+
+```ts
+import { fileJobs } from "@mp-lb/inproduct-storage/managed/jobs"
+import { adminJob } from "@mp-lb/inproduct-data-jobs/admin"
+const service = fileMaintenance(store, tenant, storage.driver)
+const jobs = fileJobs(service)
+const reports = [adminJob(jobs.inventory), adminJob(jobs.expired), adminJob(jobs.check)]
+```
+
+Restrict reports to authorized administrators. Inventory includes reserved bytes and file references. Check compares stored metadata with object headers. It cannot detect missing application references or untracked bucket keys. Review those separately before enabling deletion.
+
+Deletion is disabled by default. After testing recovery, opt in with `{ allowDelete: true }` and register `adminJob(jobs.cleanup)` when present. Supply only reviewed IDs. Each claim rechecks eligibility and blocks new attachments. A failed delete remains charged and can be retried after backoff. Rerun the expired report to find retries. Monitor late uploads and bucket versions independently. A tombstone prevents reuse of the operation ID.

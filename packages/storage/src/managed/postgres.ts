@@ -1,0 +1,108 @@
+import type { FileStore, ManagedFile, Transaction } from "./types.js";
+type Client = {
+  query(sql: string, values?: unknown[]): Promise<{ rows: unknown[] }>;
+};
+type Pool = Client & { connect(): Promise<Client & { release(): void }> };
+
+/** Pass a Pool and, when syncing, the client inside the owner's BEGIN/COMMIT. */
+export function postgresFiles(
+  pool: Pool,
+  name: string,
+): FileStore<Client> & { initialize(): Promise<void> } {
+  if (!/^[a-z][a-z0-9_]{0,40}$/.test(name)) throw Error("Invalid table");
+
+  const table = '"' + name + '"',
+    usage = '"' + name + '_usage"';
+
+  const read = async (c: Client, sql: string, args: unknown[]) =>
+    (
+      await c.query(
+        "SELECT body FROM " + table + " WHERE tenant=$1 AND " + sql,
+        args,
+      )
+    ).rows.map((r) => (r as { body: ManagedFile }).body);
+
+  return {
+    async initialize() {
+      await pool.query(`CREATE TABLE IF NOT EXISTS ${usage}(tenant text PRIMARY KEY, bytes bigint NOT NULL DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS ${table}(tenant text,id text,body jsonb NOT NULL,PRIMARY KEY(tenant,id));
+ CREATE UNIQUE INDEX IF NOT EXISTS ${name}_operation ON ${table}(tenant,(body->>'actor'),(body->>'operationId'));
+ CREATE INDEX IF NOT EXISTS ${name}_references ON ${table} USING gin((body->'refs'));
+ CREATE INDEX IF NOT EXISTS ${name}_due ON ${table}(tenant,((body->>'due')::bigint))`);
+    },
+    async transaction<T>(
+      tenant: string,
+      fn: (tx: Transaction) => Promise<T>,
+      external?: Client,
+    ) {
+      const work = async (c: Client) => {
+        await c.query(
+          `INSERT INTO ${usage}(tenant) VALUES($1) ON CONFLICT(tenant) DO UPDATE SET bytes=${usage}.bytes`,
+          [tenant],
+        );
+
+        return fn({
+          get: async (id) => (await read(c, "id=$2", [tenant, id]))[0] ?? null,
+          byOperation: async (actor, id) =>
+            (
+              await read(c, "body->>'actor'=$2 AND body->>'operationId'=$3", [
+                tenant,
+                actor,
+                id,
+              ])
+            )[0] ?? null,
+          references: (ref) => read(c, "(body->'refs') ? $2", [tenant, ref]),
+          async save(row) {
+            await c.query(
+              `INSERT INTO ${table} VALUES($1,$2,$3) ON CONFLICT(tenant,id) DO UPDATE SET body=excluded.body`,
+              [tenant, row.id, row],
+            );
+          },
+          async charge(delta, limit) {
+            const r = await c.query(
+              `UPDATE ${usage} SET bytes=bytes+$2 WHERE tenant=$1 AND bytes+$2>=0 AND ($2::bigint<=0 OR bytes+$2<=$3) RETURNING bytes`,
+              [tenant, delta, limit],
+            );
+
+            if (!r.rows.length)
+              throw Error("Storage quota exceeded or inconsistent");
+          },
+        });
+      };
+
+      if (external) return work(external);
+      const c = await pool.connect();
+
+      try {
+        await c.query("BEGIN");
+        const result = await work(c);
+        await c.query("COMMIT");
+        return result;
+      } catch (error) {
+        await c.query("ROLLBACK");
+        throw error;
+      } finally {
+        c.release();
+      }
+    },
+    page: (tenant, after, limit, dueBefore) =>
+      read(
+        pool,
+        "id>$2 " +
+          (dueBefore === undefined ? "" : "AND (body->>'due')::bigint <= $4 ") +
+          "ORDER BY id LIMIT $3",
+        dueBefore === undefined
+          ? [tenant, after, limit]
+          : [tenant, after, limit, dueBefore],
+      ),
+    async usage(tenant) {
+      return Number(
+        (
+          await pool.query(`SELECT bytes FROM ${usage} WHERE tenant=$1`, [
+            tenant,
+          ])
+        ).rows.map((r) => (r as { bytes: string }).bytes)[0] ?? 0,
+      );
+    },
+  };
+}

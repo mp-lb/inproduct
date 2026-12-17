@@ -1,4 +1,9 @@
-import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { ObjectDriver } from "../file-library/fileLibraryContracts.js";
 import type { S3Connection } from "./s3Connection.js";
@@ -37,7 +42,30 @@ export const createS3FileDriver = (
 
   const client = createS3Client(config);
 
-  const driver: ObjectDriver = {
+  const driver: ObjectDriver & {
+    erase(key: string, version: string | null): Promise<void>;
+  } = {
+    async erase(key, version) {
+      const address = { Bucket: config.bucket, Key: keyFor(key) };
+      let pin = version;
+
+      if (!pin) {
+        try {
+          const head = await client.send(new HeadObjectCommand(address));
+          pin = head.VersionId ?? null;
+        } catch (error) {
+          if ((error as { name?: string }).name === "NotFound") return;
+          throw error;
+        }
+
+        if (config.versionPinning && (!pin || pin === "null"))
+          throw Error("Missing version");
+      }
+
+      await client.send(
+        new DeleteObjectCommand({ ...address, VersionId: pin ?? undefined }),
+      );
+    },
     capabilities: {
       versioned: config.versionPinning === true,
       checksum: true,

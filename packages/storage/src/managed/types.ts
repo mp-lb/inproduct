@@ -1,0 +1,58 @@
+import type { ObjectDriver } from "../file-library/fileLibraryContracts.js";
+
+export type Upload = {
+  operationId: string;
+  name: string;
+  sizeBytes: number;
+  contentType: string;
+  checksum: string;
+};
+export type Field = { type: string; id: string; field: string };
+export type ManagedFile = Upload & {
+  id: string;
+  tenant: string;
+  actor: string;
+  purpose: string;
+  key: string;
+  version: string | null;
+  state: "pending" | "ready" | "deleting" | "deleted";
+  refs: string[];
+  permanent: boolean;
+  uploadUntil: number;
+  due: number | null;
+  attempts: number;
+};
+export type Transaction = {
+  get(id: string): Promise<ManagedFile | null>;
+  byOperation(actor: string, operationId: string): Promise<ManagedFile | null>;
+  references(ref: string): Promise<ManagedFile[]>;
+  save(row: ManagedFile): Promise<void>;
+  charge(delta: number, limit: number): Promise<void>;
+};
+export type FileStore<Session> = {
+  transaction<T>(
+    tenant: string,
+    fn: (tx: Transaction) => Promise<T>,
+    session?: Session,
+  ): Promise<T>;
+  page(
+    tenant: string,
+    after: string,
+    limit: number,
+    dueBefore?: number,
+  ): Promise<ManagedFile[]>;
+  usage(tenant: string): Promise<number>;
+};
+export type FileObjects = ObjectDriver & {
+  /** Delete exactly this version. Missing objects count as success. */
+  erase(key: string, version: string | null): Promise<void>;
+};
+export type Policy = (request: {
+  action: "upload" | "read" | "attach" | "detach" | "keep" | "remove";
+  actor: string;
+  tenant: string;
+  purpose: string;
+  file?: Readonly<ManagedFile>;
+  field?: Field;
+  upload?: Upload;
+}) => Promise<boolean>;

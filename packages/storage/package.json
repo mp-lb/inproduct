@@ -41,6 +41,26 @@
     "./s3": {
       "types": "./dist/s3.d.ts",
       "import": "./dist/s3.js"
+    },
+    "./managed": {
+      "types": "./dist/managed/index.d.ts",
+      "import": "./dist/managed/index.js"
+    },
+    "./managed/client": {
+      "types": "./dist/managed/client.d.ts",
+      "import": "./dist/managed/client.js"
+    },
+    "./managed/mongo": {
+      "types": "./dist/managed/mongo.d.ts",
+      "import": "./dist/managed/mongo.js"
+    },
+    "./managed/postgres": {
+      "types": "./dist/managed/postgres.d.ts",
+      "import": "./dist/managed/postgres.js"
+    },
+    "./managed/jobs": {
+      "types": "./dist/managed/jobs.d.ts",
+      "import": "./dist/managed/jobs.js"
     }
   },
   "files": [
@@ -93,9 +113,11 @@
     "@aws-sdk/s3-request-presigner": "3.1143.0",
     "@testing-library/react": "^16.3.3",
     "@types/mime-db": "1.43.6",
+    "@types/pg": "8.23.1",
     "@types/react": "^19",
     "jsdom": "^30.0.1",
     "mongodb": "7.2.0",
+    "pg": "8.23.1",
     "react": "^19.2.8"
   },
   "dependencies": {
