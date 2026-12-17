@@ -170,10 +170,10 @@ databases, never by running destructive jobs on production data.
 
 ## Admin jobs with JSON inputs
 
-The server entry point `@mp-lb/inproduct-data-jobs/admin` exports `adminJob`, `adaptDataJob`, `adminRequest` and `createAdminJobs`. Supply a MongoDB database and register jobs once per application. Wrap existing jobs with `adaptDataJob(job)` to reuse inspection and verification.
+The server entry point `@mp-lb/inproduct-data-jobs/admin` exports `adminJob`, `adaptDataJob`, `adminRequest` and `createAdminJobs`. Choose a run store and register jobs once per application. Wrap existing jobs with `adaptDataJob(job)` to reuse inspection and verification.
 
 ```ts
-const jobs = createAdminJobs(db, [
+const jobs = createAdminJobs(mongoJobStore(db, "adminRuns"), [
   adminJob({
     id: 'repair-sizes',
     title: 'Repair sizes',
@@ -186,8 +186,46 @@ const jobs = createAdminJobs(db, [
 ]);
 ```
 
-Only run is required among the callbacks. Use a strict empty object for no inputs. Analysis and dry run are read-only with respect to application data. Optional verify returns a passed flag and summary. Expose list() and execute(authenticatedActorId, request) through admin-only procedures using adminRequest. Connect the [shad picker](https://shad.mplb.dev/docs/components/data-jobs) to those procedures.
+For a single request, supply run. For resumable work, supply batch and version. Use a strict empty object for no inputs. Analysis and dry run are read-only with respect to application data. Optional verify returns a passed flag and summary. Expose list() and execute(authenticatedActorId, request) through admin-only procedures using adminRequest. Connect the [shad picker](https://shad.mplb.dev/docs/components/data-jobs) to those procedures.
 
 Prepare issues a five-minute single-use ticket bound to the operator, job, JSON and analysis. Confirmation rechecks analysis. Counts alone cannot detect substitutions. Guard individual writes against changes and return a stable plan digest from analysis for reviewed changes. Destructive jobs require acceptDataLoss.
 
-History counts live attempts and returns the latest 50 live and dry runs. MongoDB stores operator IDs, timestamps and status without payloads. A unique index allows one active run per job. After a process crash, reconcile outstanding writes before manually marking an interrupted running entry failed in inproductDataJobRuns. Never retry an ambiguous write automatically.
+## Run storage
+
+Import adapters from `@mp-lb/inproduct-data-jobs/admin`.
+
+- `mongoJobStore(db, "adminRuns", "adminTickets")` uses the named collections. The third argument defaults to the run collection name plus Confirmations. Passing a MongoDB database directly remains compatible with the original inproductDataJobRuns and inproductDataJobConfirmations collections.
+- `postgresJobStore(pool, "admin_runs", "public")` accepts a node-postgres query client. Apply the statements in `store.ddl` in a migration or call `await store.initialize()` during provisioning. Use a dedicated table. Schema defaults to public.
+- `memoryJobStore()` retains state for the lifetime of the store instance.
+
+History counts live attempts and returns the latest 50 live and dry runs. A unique active run per job prevents concurrent starts. The log retains operator, times, status and progress. Active batch runs also persist the original JSON and checkpoint until completion. Keep secrets out of both. History excludes those private fields. A single-request job interrupted during a write needs manual reconciliation before marking the run failed.
+
+## Resumable jobs
+
+```ts
+adminJob({
+  id: "refresh-sizes",
+  title: "Refresh sizes",
+  description: "Update one store in groups of 25.",
+  input: z.strictObject({ storeId: z.string().min(1) }),
+  version: "1",
+  initialCheckpoint: async ({ storeId }) => ({ ids: await plan(storeId), offset: 0 }),
+  batch: async ({ storeId }, raw) => {
+    const { ids, offset } = z.object({
+      ids: z.array(z.string()), offset: z.number().int(),
+    }).parse(raw);
+    const group = ids.slice(offset, offset + 25);
+    await refreshIfUnchanged(storeId, group);
+    const progress = offset + group.length;
+    return progress < ids.length
+      ? { done: false, progress, checkpoint: { ids, offset: progress } }
+      : { done: true, progress, outcome: { processed: progress } };
+  },
+});
+```
+
+Initial checkpoint creation must be deterministic and read-only. It runs at review and confirmation and is included in the review digest. Without it the first checkpoint is null. Keep checkpoints small and JSON-safe. Use stable cursors for large scopes. Changing version prevents incompatible resumes.
+
+Confirmation executes the first batch. Each result with `next` authorizes no action by itself. The host must authenticate every call. The picker calls execute with action advance and the returned id, runId and revision. Pause stops this tab after the in-flight batch. Closing the tab has the same effect. Any authorized operator can resume from history. A trusted worker can call `await jobs.advance(next)` once per delivery, passing the returned next pointer to its queue. After a restart, use the resumable history entry’s id, _id as runId, and revision. Choose one driver at a time.
+
+Each claim lasts two minutes. Keep each batch well below that. A stale revision cannot publish a checkpoint, but a crashed or slow process can repeat writes after lease expiry. Every batch must be idempotent and guard writes against concurrent edits. A thrown callback ends the run as failed. Verification runs after the final batch. The host owns scheduling and worker infrastructure.
