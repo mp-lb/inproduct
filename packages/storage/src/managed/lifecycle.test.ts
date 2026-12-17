@@ -80,9 +80,15 @@ async function exercise<S>(
   await files.finish(id);
   await files.finish(id);
   const field = { type: "post", id: "one", field: "images" };
-  await rollback((s) => files.sync(field, [id], s));
+  await rollback(async (s) => {
+    await files.sync(field, [id], s);
+  });
+
   expect((await admin.report()).files[0]?.references).toBe(0);
-  await files.sync(field, [id, id]);
+  expect(await files.sync(field, [id, id])).toEqual([
+    { id, name: input.name, sizeBytes: 10, contentType: input.contentType },
+  ]);
+
   await files.sync(field, [id]);
   await expect(files.sync(field, [randomUUID()])).rejects.toThrow();
   await files.sync({ ...field, id: "two" }, [id]);

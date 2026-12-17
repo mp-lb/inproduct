@@ -46,7 +46,7 @@ await session.withTransaction(async () => {
 })
 ```
 
-Let errors abort the entire transaction. Pass the complete list for one field. Keep ordering on the owner. Sync an empty list on owner deletion. Shared files survive until the final retaining field releases them. Navigation links alone should stay outside this list. A detached file has a one-day grace period. Use `await files.url(id)` for a one-minute private download.
+Let errors abort the entire transaction. Pass the complete list for one field. Sync returns the selected file IDs, names, sizes and types in input order. Keep ordering on the owner. Sync an empty list on owner deletion. Shared files survive until the final retaining field releases them. Navigation links alone should stay outside this list. A detached file has a one-day grace period. Use `await files.url(id)` for a one-minute private download.
 
 ## Operate
 

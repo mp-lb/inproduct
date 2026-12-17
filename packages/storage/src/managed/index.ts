@@ -193,6 +193,7 @@ export function createFiles<S>(options: {
       async (tx) => {
         const current = await tx.references(ref);
         const changes: ManagedFile[] = [];
+        const items: ReturnType<typeof view>[] = [];
 
         for (const row of current) {
           if (requested.has(row.id)) continue;
@@ -207,11 +208,13 @@ export function createFiles<S>(options: {
 
         for (const id of requested) {
           const row = await check(await tx.get(id), "attach", field);
+          items.push(view(row));
           if (!row.refs.includes(ref))
             changes.push({ ...row, refs: [...row.refs, ref], due: null });
         }
 
         for (const change of changes) await tx.save(change);
+        return items;
       },
       session,
     );
