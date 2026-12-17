@@ -61,3 +61,11 @@ const reports = [adminJob(jobs.inventory), adminJob(jobs.expired), adminJob(jobs
 Restrict reports to authorized administrators. Inventory includes reserved bytes and file references. Check compares stored metadata with object headers. It cannot detect missing application references or untracked bucket keys. Review those separately before enabling deletion.
 
 Deletion is disabled by default. After testing recovery, opt in with `{ allowDelete: true }` and register `adminJob(jobs.cleanup)` when present. Supply only reviewed IDs. Each claim rechecks eligibility and blocks new attachments. A failed delete remains charged and can be retried after backoff. Rerun the expired report to find retries. Monitor late uploads and bucket versions independently. A tombstone prevents reuse of the operation ID.
+
+## Recovery and inspection
+
+For retries, keep a single `createUploadTask(api, file, file.name)` from the managed client and call `task.run()` again within the ticket lifetime. The task reuses the reservation and skips any confirmed upload. Finalization still checks the stored bytes. The task lives in memory.
+
+Use `await service.browse(canAdministerTenant, after, 50)` on the server for the Shad file explorer. Bind the authorization callback to the current user. Start with an empty cursor and pass the returned `next` for each following page. This includes filenames, so keep it out of job history. MongoDB and PostgreSQL also support `service.preview(ids)` for a read-only cleanup estimate. The cleanup job uses it for analysis and dry runs.
+
+To check the opposite direction, import `objectInventory` from the managed entry point and call `await objectInventory(store, storage.driver, cursor, 50)`. Restrict this to storage operators. It needs list access and a dedicated prefix for one store across all tenants. Start with an empty cursor and follow `next` until null. It reports untracked IDs and objects visible after deletion, counts unrecognized keys and never deletes anything. Review findings against concurrent writes. Older versions and incomplete multipart uploads are outside this scan.

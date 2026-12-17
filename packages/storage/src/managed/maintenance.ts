@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { FileStore, FileObjects, ManagedFile } from "./types.js";
 
 const eligible = (row: ManagedFile, at: number) =>
+  row.key === "files/" + row.id &&
   !row.permanent &&
   row.refs.length === 0 &&
   row.due !== null &&
@@ -72,6 +73,66 @@ export function fileMaintenance<S>(
     return { findings, next: rows.length > limit ? rows[limit - 1]?.id : null };
   };
 
+  const browse = async (
+    authorize: (tenant: string) => Promise<boolean>,
+    after = "",
+    limit = 50,
+  ) => {
+    if (!(await authorize(tenant))) throw Error("Access denied");
+
+    const rows = await store.page(
+      tenant,
+      z.union([z.literal(""), z.uuid()]).parse(after),
+      z.int().min(1).max(100).parse(limit) + 1,
+    );
+
+    if (rows.some((row) => row.tenant !== tenant))
+      throw Error("Invalid tenant");
+    return {
+      chargedBytes: await store.usage(tenant),
+      next: rows.length > limit ? rows[limit - 1]!.id : null,
+      files: rows
+        .slice(0, limit)
+        .map(
+          ({
+            id,
+            name,
+            contentType,
+            state,
+            sizeBytes,
+            refs,
+            permanent,
+            due,
+            attempts,
+          }) => ({
+            id,
+            name,
+            contentType,
+            state,
+            sizeBytes,
+            references: refs.length,
+            permanent,
+            due,
+            attempts,
+          }),
+        ),
+    };
+  };
+
+  const preview = async (ids: string[]) => {
+    if (!store.findFiles) throw Error("Preview unavailable");
+    const selected = [...new Set(z.array(z.uuid()).max(100).parse(ids))];
+    const rows = await store.findFiles(tenant, selected);
+    return selected.map((id) => {
+      const row = rows.find((r) => r.id === id && r.tenant === tenant);
+      return {
+        id,
+        eligible: !!row && eligible(row, now()),
+        sizeBytes: row?.sizeBytes ?? null,
+      };
+    });
+  };
+
   const cleanup = async (ids: string[]) => {
     if (!options.allowDelete) throw Error("Deletion disabled");
     const results = [];
@@ -79,7 +140,13 @@ export function fileMaintenance<S>(
     for (const id of new Set(z.array(z.uuid()).max(100).parse(ids))) {
       const claim = await store.transaction(tenant, async (tx) => {
         const row = await tx.get(id);
-        if (!row || !eligible(row, now())) return null;
+        if (
+          !row ||
+          row.tenant !== tenant ||
+          row.id !== id ||
+          !eligible(row, now())
+        )
+          return null;
 
         const next = {
           ...row,
@@ -118,8 +185,42 @@ export function fileMaintenance<S>(
   };
 
   return {
+    browse,
+    preview: store.findFiles ? preview : undefined,
     report,
     reconcile,
     cleanup: options.allowDelete ? cleanup : undefined,
   };
+}
+
+/** Operator-only. Requires a dedicated prefix shared by exactly one file store. */
+export async function objectInventory<S>(
+  store: FileStore<S>,
+  objects: FileObjects,
+  cursor = "",
+  limit = 50,
+) {
+  if (!store.objectStates || !objects.listObjects)
+    throw Error("Object listing unavailable");
+
+  const page = await objects.listObjects(
+    z.string().max(4096).parse(cursor),
+    z.int().min(1).max(100).parse(limit),
+  );
+
+  const rows = await store.objectStates(page.objects.map((item) => item.id));
+
+  const findings = page.objects
+    .filter(
+      (item) =>
+        !rows.some((row) => row.id === item.id && row.state !== "deleted"),
+    )
+    .map((item) => ({
+      ...item,
+      reason: rows.some((row) => row.id === item.id)
+        ? "returned-after-delete"
+        : "untracked",
+    }));
+
+  return { findings, ignored: page.ignored, next: page.next };
 }

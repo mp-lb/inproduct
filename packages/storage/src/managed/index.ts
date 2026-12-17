@@ -11,7 +11,7 @@ import type {
   Policy,
 } from "./types.js";
 export type * from "./types.js";
-export { fileMaintenance } from "./maintenance.js";
+export { fileMaintenance, objectInventory } from "./maintenance.js";
 
 const label = z
   .string()

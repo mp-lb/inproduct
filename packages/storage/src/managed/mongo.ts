@@ -86,6 +86,13 @@ export function mongoFiles(
         .sort({ id: 1 })
         .limit(limit)
         .toArray(),
+    findFiles: (tenant, ids) =>
+      rows.find({ tenant, id: { $in: ids } }).toArray(),
+    objectStates: (ids) =>
+      rows
+        .find({ _id: { $in: ids } })
+        .project<Pick<ManagedFile, "id" | "state">>({ _id: 0, id: 1, state: 1 })
+        .toArray(),
     async usage(tenant) {
       return (await totals.findOne({ _id: tenant }))?.bytes ?? 0;
     },

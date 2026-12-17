@@ -22,37 +22,75 @@ export async function uploadBytes(
   name: string,
   signal?: AbortSignal,
 ) {
-  if (!file.size || file.size > 50 * 1024 * 1024)
-    throw Error("Choose a nonempty file up to 50 MiB");
+  return createUploadTask(api, file, name).run(signal);
+}
 
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    await file.arrayBuffer(),
-  );
+/** Keep this task for retries. A lost PUT or finish response must not reserve new quota. */
+export function createUploadTask(api: Transport, file: Blob, name: string) {
+  const operationId = crypto.randomUUID();
+  let ticket: Awaited<ReturnType<Transport["begin"]>> | undefined;
+  let uploaded = false;
+  let active: ReturnType<Transport["finish"]> | undefined;
 
-  const checksum = Array.from(new Uint8Array(digest), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
+  async function attempt(signal?: AbortSignal) {
+    signal?.throwIfAborted();
 
-  signal?.throwIfAborted();
+    if (!ticket) {
+      if (!file.size || file.size > 50 * 1024 * 1024)
+        throw Error("Choose a nonempty file up to 50 MiB");
 
-  const ticket = await api.begin({
-    operationId: crypto.randomUUID(),
-    name,
-    sizeBytes: file.size,
-    contentType: file.type || "application/octet-stream",
-    checksum,
-  });
+      const digest = await crypto.subtle.digest(
+        "SHA-256",
+        await file.arrayBuffer(),
+      );
 
-  const response = await fetch(ticket.url, {
-    method: "PUT",
-    headers: ticket.headers,
-    body: file,
-    signal,
-    credentials: "omit",
-    redirect: "error",
-  });
+      const checksum = Array.from(new Uint8Array(digest), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("");
 
-  if (!response.ok) throw Error("File upload failed");
-  return api.finish(ticket.id);
+      signal?.throwIfAborted();
+
+      ticket = await api.begin({
+        operationId,
+        name,
+        sizeBytes: file.size,
+        contentType: file.type || "application/octet-stream",
+        checksum,
+      });
+    }
+
+    signal?.throwIfAborted();
+
+    if (!uploaded) {
+      const response = await fetch(ticket.url, {
+        method: "PUT",
+        headers: ticket.headers,
+        body: file,
+        signal,
+        credentials: "omit",
+        redirect: "error",
+      });
+
+      // A conditional PUT may already have succeeded before the client lost its response.
+      // Only server-side verification can turn a precondition failure into success.
+      if (!response.ok && response.status !== 412)
+        throw Error("File upload failed");
+      uploaded = true;
+    }
+
+    signal?.throwIfAborted();
+    return api.finish(ticket.id);
+  }
+
+  return {
+    operationId,
+    run(signal?: AbortSignal) {
+      active ??= attempt(signal).catch((error) => {
+        active = undefined;
+        throw error;
+      });
+
+      return active;
+    },
+  };
 }

@@ -113,6 +113,14 @@ async function exercise<S>(
     abandoned.id,
   ]);
 
+  await expect(admin.browse(async () => false)).rejects.toThrow();
+  const page = await admin.browse(async (t) => t === tenant, "", 1);
+  expect(page.next).toBeTruthy();
+  expect(page.files[0]).not.toHaveProperty("key");
+  expect(
+    (await admin.preview!([id, abandoned.id])).map((r) => r.eligible),
+  ).toEqual([false, true]);
+
   expect(await files.url(id)).toBe("get");
   expect(
     (await admin.cleanup!([id, abandoned.id])).map((x) => x.status),
@@ -171,6 +179,10 @@ it.skipIf(!pg)("PostgreSQL managed file lifecycle", async () => {
       const c = await pool.connect();
 
       try {
+        await expect(
+          store.transaction("test", async () => true, c),
+        ).rejects.toThrow();
+
         await c.query("BEGIN");
         await fn(c);
         await c.query("ROLLBACK");

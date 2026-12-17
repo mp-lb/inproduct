@@ -38,6 +38,12 @@ export function fileJobs(service: ReturnType<typeof fileMaintenance>) {
   const erase = service.cleanup;
   const selected = z.strictObject({ ids: z.array(z.uuid()).min(1).max(100) });
 
+  const preview = service.preview;
+
+  const review = preview
+    ? ({ ids }: z.infer<typeof selected>) => preview(ids)
+    : undefined;
+
   const cleanup = erase
     ? {
         id: "file-cleanup",
@@ -46,6 +52,7 @@ export function fileJobs(service: ReturnType<typeof fileMaintenance>) {
           "Paste reviewed IDs from expired files. Rechecks each claim and permanently deletes eligible objects.",
         input: selected,
         destructive: true,
+        ...(review ? { analyze: review, dryRun: review } : {}),
         run: ({ ids }: z.infer<typeof selected>) => erase(ids),
       }
     : undefined;

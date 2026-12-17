@@ -2,13 +2,15 @@ import { it, expect } from "vitest";
 import { randomUUID } from "node:crypto";
 import {
   CreateBucketCommand,
+  PutObjectCommand,
+  DeleteObjectCommand,
   DeleteBucketCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { MongoClient } from "mongodb";
 import { createS3FileDriver } from "../s3/createS3FileDriver";
 import { createFileByteValidator } from "../fileLibraryServer";
-import { createFiles, fileMaintenance } from ".";
+import { createFiles, fileMaintenance, objectInventory } from ".";
 import { mongoFiles } from "./mongo";
 import { uploadFile } from "./client";
 
@@ -74,6 +76,14 @@ it.skipIf(!mongo || !endpoint)(
       });
 
       expect((await jobs.reconcile()).findings).toEqual([]);
+      const extra = randomUUID();
+      const address = { Bucket: bucket, Key: "file-library/files/" + extra };
+      await s3.send(new PutObjectCommand({ ...address, Body: bytes }));
+      expect((await objectInventory(store, storage.driver)).findings).toEqual([
+        { id: extra, sizeBytes: bytes.length, reason: "untracked" },
+      ]);
+
+      await s3.send(new DeleteObjectCommand(address));
       await jobs.cleanup!([id]);
       expect(await store.usage("pilot")).toBe(0);
       await s3.send(new DeleteBucketCommand({ Bucket: bucket }));

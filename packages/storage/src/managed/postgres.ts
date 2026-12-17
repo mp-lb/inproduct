@@ -26,6 +26,7 @@ export function postgresFiles(
     async initialize() {
       await pool.query(`CREATE TABLE IF NOT EXISTS ${usage}(tenant text PRIMARY KEY, bytes bigint NOT NULL DEFAULT 0);
  CREATE TABLE IF NOT EXISTS ${table}(tenant text,id text,body jsonb NOT NULL,PRIMARY KEY(tenant,id));
+ CREATE INDEX IF NOT EXISTS ${name}_object_id ON ${table}(id);
  CREATE UNIQUE INDEX IF NOT EXISTS ${name}_operation ON ${table}(tenant,(body->>'actor'),(body->>'operationId'));
  CREATE INDEX IF NOT EXISTS ${name}_references ON ${table} USING gin((body->'refs'));
  CREATE INDEX IF NOT EXISTS ${name}_due ON ${table}(tenant,((body->>'due')::bigint))`);
@@ -70,7 +71,23 @@ export function postgresFiles(
         });
       };
 
-      if (external) return work(external);
+      if (external) {
+        // SAVEPOINT fails outside BEGIN, before any attachment is changed.
+        await external.query("SAVEPOINT inproduct_files");
+        let result: T;
+
+        try {
+          result = await work(external);
+        } catch (error) {
+          await external.query("ROLLBACK TO SAVEPOINT inproduct_files");
+          throw error;
+        } finally {
+          await external.query("RELEASE SAVEPOINT inproduct_files");
+        }
+
+        return result;
+      }
+
       const c = await pool.connect();
 
       try {
@@ -95,6 +112,16 @@ export function postgresFiles(
           ? [tenant, after, limit]
           : [tenant, after, limit, dueBefore],
       ),
+    findFiles: (tenant, ids) =>
+      read(pool, "id = ANY($2::text[])", [tenant, ids]),
+    async objectStates(ids) {
+      const result = await pool.query(
+        `SELECT id,body->>'state' AS state FROM ${table} WHERE id = ANY($1::text[])`,
+        [ids],
+      );
+
+      return result.rows as Pick<ManagedFile, "id" | "state">[];
+    },
     async usage(tenant) {
       return Number(
         (

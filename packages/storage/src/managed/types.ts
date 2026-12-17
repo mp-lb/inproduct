@@ -41,9 +41,22 @@ export type FileStore<Session> = {
     limit: number,
     dueBefore?: number,
   ): Promise<ManagedFile[]>;
+  /** Storage operator only. Looks across every tenant sharing a dedicated prefix. */
+  objectStates?(
+    ids: string[],
+  ): Promise<{ id: string; state: ManagedFile["state"] }[]>;
+  findFiles?(tenant: string, ids: string[]): Promise<ManagedFile[]>;
   usage(tenant: string): Promise<number>;
 };
 export type FileObjects = ObjectDriver & {
+  listObjects?(
+    cursor: string,
+    limit: number,
+  ): Promise<{
+    objects: { id: string; sizeBytes: number }[];
+    next: string | null;
+    ignored: number;
+  }>;
   /** Delete exactly this version. Missing objects count as success. */
   erase(key: string, version: string | null): Promise<void>;
 };

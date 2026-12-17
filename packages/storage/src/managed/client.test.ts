@@ -1,5 +1,5 @@
 import { it, expect, vi } from "vitest";
-import { uploadFile } from "./client";
+import { uploadFile, createUploadTask } from "./client";
 it("sends a private signed PUT and finalizes only after success", async () => {
   const put = vi
     .fn()
@@ -45,6 +45,37 @@ it("sends a private signed PUT and finalizes only after success", async () => {
         body: file,
       }),
     );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("reuses the reservation after lost responses", async () => {
+  const begin = vi
+    .fn()
+    .mockRejectedValueOnce(Error("lost"))
+    .mockResolvedValue({ id: "ticket", url: "url", headers: {} });
+
+  const finish = vi
+    .fn()
+    .mockRejectedValueOnce(Error("lost"))
+    .mockResolvedValue({ id: "ticket" });
+
+  const put = vi
+    .fn()
+    .mockRejectedValueOnce(Error("lost"))
+    .mockResolvedValue(new Response(null, { status: 412 }));
+
+  vi.stubGlobal("fetch", put);
+
+  try {
+    const task = createUploadTask({ begin, finish }, new Blob(["abc"]), "file");
+    for (let i = 0; i < 3; i++)
+      await expect(task.run()).rejects.toThrow("lost");
+    await expect(task.run()).resolves.toEqual({ id: "ticket" });
+    expect(begin.mock.calls[0]).toEqual(begin.mock.calls[1]);
+    expect(put).toHaveBeenCalledTimes(2);
+    expect(finish).toHaveBeenCalledTimes(2);
   } finally {
     vi.unstubAllGlobals();
   }
