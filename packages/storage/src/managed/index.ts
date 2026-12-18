@@ -13,13 +13,7 @@ import type {
 export type * from "./types.js";
 export { fileMaintenance, objectInventory } from "./maintenance.js";
 
-const label = z
-  .string()
-  .min(1)
-  .max(200)
-  .refine((value) => !value.includes(String.fromCharCode(0)));
-
-const owner = z.strictObject({ type: label, id: label, field: label });
+import { label, owner } from "./field.js";
 
 const uploadSchema = beginFileSchema
   .pick({ operationId: true, name: true, sizeBytes: true, checksum: true })
@@ -183,7 +177,12 @@ export function createFiles<S>(options: {
     });
   };
 
-  const sync = async (target: Field, ids: string[], session?: S) => {
+  const replace = async (
+    target: Field,
+    ids: string[],
+    exclusive: boolean,
+    session?: S,
+  ) => {
     const field = owner.parse(target),
       ref = JSON.stringify(field);
 
@@ -202,6 +201,7 @@ export function createFiles<S>(options: {
           changes.push({
             ...file,
             refs,
+            exclusive: false,
             due: refs.length || file.permanent ? null : now() + day,
           });
         }
@@ -209,8 +209,20 @@ export function createFiles<S>(options: {
         for (const id of requested) {
           const row = await check(await tx.get(id), "attach", field);
           items.push(view(row));
-          if (!row.refs.includes(ref))
-            changes.push({ ...row, refs: [...row.refs, ref], due: null });
+          const attached = row.refs.includes(ref);
+          if (
+            (row.exclusive && !attached) ||
+            (exclusive && row.refs.some((value) => value !== ref)) ||
+            (row.exclusive && requested.size > 1)
+          )
+            throw Error("Exclusive file conflict");
+          if (!attached || (exclusive && !row.exclusive))
+            changes.push({
+              ...row,
+              refs: attached ? row.refs : [...row.refs, ref],
+              exclusive: exclusive || !!row.exclusive,
+              due: null,
+            });
         }
 
         for (const change of changes) await tx.save(change);
@@ -242,7 +254,23 @@ export function createFiles<S>(options: {
   return {
     begin,
     finish,
-    sync,
+    sync: (target: Field, ids: string[], session?: S) =>
+      replace(target, ids, false, session),
+    /** Replace one slot, or pass null to clear it. Exclusive claims end on detach. */
+    async syncOne(
+      target: Field,
+      id: string | null,
+      options: { exclusive?: boolean; session?: S } = {},
+    ) {
+      const items = await replace(
+        target,
+        id === null ? [] : [id],
+        options.exclusive === true,
+        options.session,
+      );
+
+      return items[0] ?? null;
+    },
     keep: (id: string, session?: S) => retain(id, true, session),
     remove: (id: string, session?: S) => retain(id, false, session),
     async url(id: string) {

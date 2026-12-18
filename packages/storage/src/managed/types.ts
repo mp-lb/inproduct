@@ -17,6 +17,8 @@ export type ManagedFile = Upload & {
   version: string | null;
   state: "pending" | "ready" | "deleting" | "deleted";
   refs: string[];
+  /** A sole owner may bar other fields from sharing this file. */
+  exclusive?: boolean;
   permanent: boolean;
   uploadUntil: number;
   due: number | null;
@@ -28,6 +30,15 @@ export type Transaction = {
   references(ref: string): Promise<ManagedFile[]>;
   save(row: ManagedFile): Promise<void>;
   charge(delta: number, limit: number): Promise<void>;
+};
+export type FileStats = {
+  ready: number;
+  pending: number;
+  deleting: number;
+  linked: number;
+  references: number;
+  kept: number;
+  unretained: number;
 };
 export type FileStore<Session> = {
   transaction<T>(
@@ -46,6 +57,7 @@ export type FileStore<Session> = {
     ids: string[],
   ): Promise<{ id: string; state: ManagedFile["state"] }[]>;
   findFiles?(tenant: string, ids: string[]): Promise<ManagedFile[]>;
+  stats?(tenant: string): Promise<FileStats>;
   usage(tenant: string): Promise<number>;
 };
 export type FileObjects = ObjectDriver & {

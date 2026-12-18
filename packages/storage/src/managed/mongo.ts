@@ -93,6 +93,31 @@ export function mongoFiles(
         .find({ _id: { $in: ids } })
         .project<Pick<ManagedFile, "id" | "state">>({ _id: 0, id: 1, state: 1 })
         .toArray(),
+    async stats(tenant) {
+      const count = (condition: unknown) => ({
+        $sum: { $cond: [condition, 1, 0] },
+      });
+
+      const linked = { $gt: [{ $size: "$refs" }, 0] };
+
+      const [stats] = await rows
+        .aggregate<
+          import("./types.js").FileStats
+        >([{ $match: { tenant, state: { $ne: "deleted" } } }, { $group: { _id: null, ready: count({ $eq: ["$state", "ready"] }), pending: count({ $eq: ["$state", "pending"] }), deleting: count({ $eq: ["$state", "deleting"] }), linked: count(linked), references: { $sum: { $size: "$refs" } }, kept: count("$permanent"), unretained: count({ $and: [{ $eq: ["$state", "ready"] }, { $not: [linked] }, { $eq: ["$permanent", false] }] }) } }, { $project: { _id: 0 } }])
+        .toArray();
+
+      return (
+        stats ?? {
+          ready: 0,
+          pending: 0,
+          deleting: 0,
+          linked: 0,
+          references: 0,
+          kept: 0,
+          unretained: 0,
+        }
+      );
+    },
     async usage(tenant) {
       return (await totals.findOne({ _id: tenant }))?.bytes ?? 0;
     },

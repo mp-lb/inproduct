@@ -69,3 +69,20 @@ For retries, keep a single `createUploadTask(api, file, file.name)` from the man
 Use `await service.browse(canAdministerTenant, after, 50)` on the server for the Shad file explorer. Bind the authorization callback to the current user. Start with an empty cursor and pass the returned `next` for each following page. This includes filenames, so keep it out of job history. MongoDB and PostgreSQL also support `service.preview(ids)` for a read-only cleanup estimate. The cleanup job uses it for analysis and dry runs.
 
 To check the opposite direction, import `objectInventory` from the managed entry point and call `await objectInventory(store, storage.driver, cursor, 50)`. Restrict this to storage operators. It needs list access and a dedicated prefix for one store across all tenants. Start with an empty cursor and follow `next` until null. It reports untracked IDs and objects visible after deletion, counts unrecognized keys and never deletes anything. Review findings against concurrent writes. Older versions and incomplete multipart uploads are outside this scan.
+
+## Model the owning record
+
+The application owns the post, its permissions, file ordering and any captions. Store a UUID or null for a single field. Store an ordered array of UUIDs for a list. The library owns file metadata, object keys, retention and a reverse index of the fields that still use each file. Keep the type, record ID and field name stable. A renamed field needs its links moved.
+
+```ts
+const cover = { type: "post", id: post.id, field: "cover" }
+await session.withTransaction(async () => {
+  await savePost(post, session)
+  await files.syncOne(cover, post.coverId, { session })
+  await files.sync({ ...cover, field: "gallery" }, post.imageIds, session)
+})
+```
+
+A single slot can share its file with other slots. Pass `{ exclusive: true, session }` to claim a file for one owner only. An existing link elsewhere blocks that claim. The claim lasts until replacement or detach, even if a later sync omits the option. Pass null to clear a single slot or an empty list to clear a collection. Use a consistent method per field. Choose ownership, cardinality and authorization on the server. Let a failed operation abort the owner's transaction. The library cannot check whether a business record exists or clean up links when that record is deleted outside this protocol.
+
+Use `await service.dashboard(canAdministerTenant, after, 25)` for the Shad file explorer with analytics and owner details. This requires permission to see all record IDs in the tenant. Totals cover all non-deleted rows across pages. Kept and linked counts can overlap. Unretained counts ready files without a link or a manual hold. The totals and page are independent reads. Recheck state on each action. Use `keep` for an independent hold and `remove` to release that hold. Neither edits an owner. Only reviewed, expired, unreferenced files qualify for cleanup.

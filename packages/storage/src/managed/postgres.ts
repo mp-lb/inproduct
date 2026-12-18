@@ -122,6 +122,24 @@ export function postgresFiles(
 
       return result.rows as Pick<ManagedFile, "id" | "state">[];
     },
+    async stats(tenant) {
+      const result = await pool.query(
+        `SELECT
+ count(*) FILTER (WHERE state='ready')::int AS ready,
+ count(*) FILTER (WHERE state='pending')::int AS pending,
+ count(*) FILTER (WHERE state='deleting')::int AS deleting,
+ count(*) FILTER (WHERE links>0)::int AS linked,
+ coalesce(sum(links),0)::int AS "references",
+ count(*) FILTER (WHERE permanent)::int AS kept,
+ count(*) FILTER (WHERE state='ready' AND links=0 AND NOT permanent)::int AS unretained
+ FROM (SELECT body->>'state' AS state, (body->>'permanent')::boolean AS permanent,
+ jsonb_array_length(body->'refs') AS links FROM ${table}
+ WHERE tenant=$1 AND body->>'state'<>'deleted') AS files`,
+        [tenant],
+      );
+
+      return result.rows[0] as import("./types.js").FileStats;
+    },
     async usage(tenant) {
       return Number(
         (

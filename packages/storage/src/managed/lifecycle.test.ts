@@ -80,6 +80,30 @@ async function exercise<S>(
   await files.finish(id);
   await files.finish(id);
   const field = { type: "post", id: "one", field: "images" };
+  await expect(admin.dashboard(async () => false)).rejects.toThrow();
+  const other = { ...field, id: "other" };
+  await files.syncOne(field, id, { exclusive: true });
+  await expect(files.sync(other, [id])).rejects.toThrow(/Exclusive/);
+  const summary = await admin.dashboard(async () => true);
+  expect(summary.stats).toMatchObject({
+    ready: 1,
+    linked: 1,
+    references: 1,
+    unretained: 0,
+  });
+
+  expect(summary.files[0]).toMatchObject({ owners: [field], exclusive: true });
+  expect(summary.files[0]).not.toHaveProperty("actor");
+  await files.syncOne(field, null);
+  await files.syncOne(other, id);
+  await files.syncOne(field, id);
+  await expect(files.syncOne(field, id, { exclusive: true })).rejects.toThrow(
+    /Exclusive/,
+  );
+
+  expect((await admin.dashboard(async () => true)).stats.references).toBe(2);
+  await files.syncOne(other, null);
+  await files.syncOne(field, null);
   await rollback(async (s) => {
     await files.sync(field, [id], s);
   });
@@ -108,6 +132,21 @@ async function exercise<S>(
     files.begin({ ...input, operationId: randomUUID() }),
   ).rejects.toThrow(/quota/);
 
+  await files.syncOne({ ...field, id: "two" }, abandoned.id, {
+    exclusive: true,
+  });
+
+  expect(
+    (await admin.dashboard(async () => true)).files.find((f) => f.id === id)
+      ?.owners,
+  ).toEqual([]);
+
+  await files.syncOne({ ...field, id: "two" }, id);
+  await rollback(async (session) => {
+    await files.syncOne({ ...field, id: "two" }, abandoned.id, { session });
+  });
+
+  expect((await admin.dashboard(async () => true)).stats.unretained).toBe(1);
   clock += 3 * 86400000;
   expect((await admin.report("", 10, true)).files.map((f) => f.id)).toEqual([
     abandoned.id,
@@ -138,6 +177,12 @@ async function exercise<S>(
   expect(await store.usage(tenant)).toBe(10);
   await files.keep(id);
   await files.sync({ ...field, id: "two" }, []);
+  expect((await admin.dashboard(async () => true)).stats).toMatchObject({
+    kept: 1,
+    linked: 0,
+    unretained: 0,
+  });
+
   clock += 3 * 86400000;
   expect((await admin.report("", 10, true)).files).toEqual([]);
   await files.remove(id);

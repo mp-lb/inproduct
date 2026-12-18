@@ -1,3 +1,4 @@
+import { owner } from "./field.js";
 import { z } from "zod";
 import type { FileStore, FileObjects, ManagedFile } from "./types.js";
 
@@ -73,7 +74,7 @@ export function fileMaintenance<S>(
     return { findings, next: rows.length > limit ? rows[limit - 1]?.id : null };
   };
 
-  const browse = async (
+  const loadPage = async (
     authorize: (tenant: string) => Promise<boolean>,
     after = "",
     limit = 50,
@@ -88,6 +89,15 @@ export function fileMaintenance<S>(
 
     if (rows.some((row) => row.tenant !== tenant))
       throw Error("Invalid tenant");
+    return rows;
+  };
+
+  const browse = async (
+    authorize: (tenant: string) => Promise<boolean>,
+    after = "",
+    limit = 50,
+  ) => {
+    const rows = await loadPage(authorize, after, limit);
     return {
       chargedBytes: await store.usage(tenant),
       next: rows.length > limit ? rows[limit - 1]!.id : null,
@@ -116,6 +126,37 @@ export function fileMaintenance<S>(
             attempts,
           }),
         ),
+    };
+  };
+
+  /** Owner IDs are sensitive. Only use with tenant-wide admin permissions. */
+  const dashboard = async (
+    authorize: (tenant: string) => Promise<boolean>,
+    after = "",
+    limit = 50,
+  ) => {
+    const rows = await loadPage(authorize, after, limit);
+    if (!store.stats) throw Error("File analytics unavailable");
+    const at = now();
+    return {
+      stats: await store.stats(tenant),
+      chargedBytes: await store.usage(tenant),
+      next: rows.length > limit ? rows[limit - 1]!.id : null,
+      files: rows.slice(0, limit).map((row) => ({
+        id: row.id,
+        name: row.name,
+        contentType: row.contentType,
+        sizeBytes: row.sizeBytes,
+        state: row.state,
+        permanent: row.permanent,
+        due: row.due,
+        attempts: row.attempts,
+        references: row.refs.length,
+        owners: row.refs.map((ref) => owner.parse(JSON.parse(ref))),
+        exclusive: !!row.exclusive,
+        eligible: eligible(row, at),
+        available: row.state === "ready" && (row.due === null || row.due > at),
+      })),
     };
   };
 
@@ -186,6 +227,7 @@ export function fileMaintenance<S>(
 
   return {
     browse,
+    dashboard,
     preview: store.findFiles ? preview : undefined,
     report,
     reconcile,
